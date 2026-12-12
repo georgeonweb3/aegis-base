@@ -14,7 +14,15 @@ try {
     let full = false;
     const diag = [];
     try { sh(`pip install -q yt-dlp bgutil-ytdlp-pot-provider`); } catch (e) { diag.push("pip: " + e.message); }
-    const clients = ["android_vr", "tv_embedded,web_embedded", "ios", "web_safari", "tv", "android"];
+    try {
+      sh(`git clone -q --depth 1 https://github.com/Brainicism/bgutil-ytdlp-pot-provider /tmp/bgutil && cd /tmp/bgutil/server && npm install --no-audit --no-fund >/dev/null 2>&1 && npx tsc`);
+      const { spawn } = await import("node:child_process");
+      const srv = spawn("node", ["/tmp/bgutil/server/build/main.js"], { detached: true, stdio: "ignore" });
+      srv.unref();
+      sh(`sleep 5 && curl -s http://127.0.0.1:4416/ping || true`);
+      diag.push("pot server started");
+    } catch (e) { diag.push("pot server failed: " + e.message); }
+    const clients = ["web", "mweb", "android_vr", "tv_embedded,web_embedded", "ios", "web_safari", "tv", "android"];
     for (const c of clients) {
       if (full) break;
       try {
